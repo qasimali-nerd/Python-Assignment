@@ -1,13 +1,25 @@
 # RAG Document QA Chatbot
 
-A minimal, production-ready RAG chatbot built with FastAPI, Agno, and NiceGUI. Features streaming responses, PDF document upload/parsing, and async status signals.
+A minimal, production-ready RAG chatbot built with FastAPI, Agno, and NiceGUI. Features streaming responses, PDF document upload/parsing, and async status signals. **Now powered by Google Gemini** for advanced natural language generation.
+
+## 🚀 New: Gemini Integration
+
+This project has been upgraded to use **Google's Gemini** instead of OpenAI! See [GEMINI_INTEGRATION.md](./GEMINI_INTEGRATION.md) for detailed migration guide and configuration options.
+
+### Key Benefits of Gemini Integration:
+- **Advanced Reasoning**: Gemini 2.5 Pro provides superior reasoning capabilities
+- **Multimodal Support**: Ready for image/audio input (future enhancement)
+- **Grounded Generation**: Built-in Google Search integration
+- **Cost Effective**: Competitive pricing with Google Cloud
+- **Enhanced Safety**: Configurable content filtering
 
 ## Architecture
 
 This application follows a clean separation of concerns:
 
 - **Backend** (`backend/`): FastAPI server with streaming endpoints and agent orchestration
-- **Agent** (`backend/agent.py`): Agno-based agent with OpenAI integration and session management
+- **Agent** (`backend/agent.py`): Agno-based agent with **Gemini integration** and session management
+- **LLM Integration** (`backend/gemini_llm.py`): Custom Gemini wrapper for Agno compatibility
 - **PDF Processing** (`backend/pdf_loader.py`): Lightweight PDF text extraction with validation
 - **UI** (`ui/main.py`): NiceGUI interface consuming the FastAPI backend
 - **Tests** (`tests/`): Comprehensive unit and integration testing
@@ -15,6 +27,7 @@ This application follows a clean separation of concerns:
 ### Key Design Decisions
 
 - **Streaming First**: All chat responses stream token-by-token via FastAPI's streaming response
+- **Gemini Native**: Built specifically for Google's Gemini models with advanced features
 - **Agno Session Management**: Leverages Agno's built-in session/history features for conversation memory
 - **Async Everywhere**: Non-blocking I/O throughout the request pipeline
 - **Pydantic Models**: Type-safe data structures with validation
@@ -26,7 +39,8 @@ follow the white rabbit number (^299792458)
 
 ### Prerequisites
 - Python 3.13+
-- OpenAI API key
+- Google Cloud service account with Vertex AI enabled
+- Gemini API access
 
 ### Installation
 
@@ -53,8 +67,14 @@ pip install -e ".[dev]"
 4. Configure environment:
 ```bash
 cp .env.example .env
-# Edit .env with your OpenAI API key
+# Place your Google Cloud service account JSON file as google-service-account.json
+# Edit .env with your Google Cloud project settings if needed
 ```
+
+5. **Setup Google Cloud Authentication**:
+   - Place your Google Cloud service account JSON file as `google-service-account.json` in the project root
+   - Ensure the service account has Vertex AI permissions
+   - See [GEMINI_INTEGRATION.md](./GEMINI_INTEGRATION.md) for detailed setup instructions
 
 ### Running the Application
 
@@ -99,7 +119,7 @@ This project is optimized for Cursor with the following setup:
 - **FastAPI docs**: Integrated FastAPI documentation indexing
 - **Agno docs**: Agent framework documentation and examples
 - **NiceGUI docs**: UI framework documentation
-- **OpenAI docs**: LLM API reference and best practices
+- **Google Cloud docs**: Vertex AI and Gemini API reference
 
 ### Linting & Formatting
 - **Ruff**: Fast Python linter with comprehensive rule set
@@ -223,4 +243,4 @@ rag-chatbot/
 
 ---
 
-Built with ❤️ using FastAPI, Agno, NiceGUI, and OpenAI.
+Built with ❤️ using FastAPI, Agno, NiceGUI, and Google Gemini.

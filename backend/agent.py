@@ -1,16 +1,19 @@
 """
-Agno agent setup with OpenAI integration and session management.
+Agno agent setup with Gemini integration and session management.
 Provides streaming chat capabilities with document knowledge integration.
 """
 
 import asyncio
 import logging
+import os
 from typing import AsyncGenerator, Optional
 
-from agno import Agent, Session
-from agno.llm.openai import OpenAIChat
-from agno.knowledge.document import DocumentKnowledgeBase
+from agno.agent.agent import Agent
+from agno.session.agent import AgentSession
+from agno.knowledge import Knowledge
 from pydantic import BaseModel
+
+from .gemini_llm import GeminiChat
 
 logger = logging.getLogger(__name__)
 
@@ -31,30 +34,38 @@ class ChatResponse(BaseModel):
 
 class DocumentQAAgent:
     """
-    RAG agent using Agno for orchestration and OpenAI for generation.
+    RAG agent using Agno for orchestration and Gemini for generation.
     
     Design decision: Thin wrapper around Agno to provide type-safe interfaces
     while leveraging Agno's session/history management. The knowledge base
     integration uses Agno's built-in DocumentKnowledgeBase for simplicity.
     """
     
-    def __init__(self, model: str = "gpt-4o-mini", api_key: str = "") -> None:
-        """Initialize the agent with OpenAI configuration."""
+    def __init__(
+        self, 
+        model: str = "gemini-2.5-pro",
+        project_id: str = "aiml-365220",
+        credentials_path: Optional[str] = None
+    ) -> None:
+        """Initialize the agent with Gemini configuration."""
         self.model = model
-        self.llm = OpenAIChat(
+        self.project_id = project_id
+        
+        # Initialize Gemini LLM
+        self.llm = GeminiChat(
             model=model,
-            api_key=api_key,
-            stream=True,  # Enable streaming for all responses
+            project_id=project_id,
+            credentials_path=credentials_path or "google-service-account.json"
         )
         
         # Document knowledge base for RAG functionality
-        self.knowledge_base = DocumentKnowledgeBase()
+        self.knowledge_base = Knowledge()
         
         # Agent configuration with system prompt
         self.agent = Agent(
             name="DocumentQA",
-            llm=self.llm,
-            knowledge_base=self.knowledge_base,
+            model=self.llm,  # Use model instead of llm
+            knowledge=self.knowledge_base,  # Use knowledge instead of knowledge_base
             instructions=[
                 "You are a helpful document Q&A assistant.",
                 "When users ask questions, search the knowledge base for relevant information.",
@@ -63,7 +74,6 @@ class DocumentQAAgent:
                 "Be concise but thorough in your answers.",
                 "Always maintain conversation context from the session history."
             ],
-            show_tool_calls=True,
             markdown=True,
         )
         
@@ -118,7 +128,7 @@ class DocumentQAAgent:
         
         try:
             # Get or create session - Agno handles session persistence
-            session: Session = self.agent.get_session(session_id)
+            session: AgentSession = self.agent.get_session(session_id)
             
             # Stream the response using Agno's streaming capabilities
             response_content = ""
@@ -189,9 +199,17 @@ def get_agent() -> DocumentQAAgent:
     return agent
 
 
-def init_agent(model: str, api_key: str) -> DocumentQAAgent:
-    """Initialize the global agent instance."""
+def init_agent(
+    model: str = "gemini-2.5-pro", 
+    project_id: str = "aiml-365220",
+    credentials_path: Optional[str] = None
+) -> DocumentQAAgent:
+    """Initialize the global agent instance with Gemini."""
     global agent
-    agent = DocumentQAAgent(model=model, api_key=api_key)
-    logger.info("Global agent initialized")
+    agent = DocumentQAAgent(
+        model=model, 
+        project_id=project_id,
+        credentials_path=credentials_path
+    )
+    logger.info(f"Global agent initialized with Gemini model: {model}")
     return agent

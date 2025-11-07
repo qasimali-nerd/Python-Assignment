@@ -13,12 +13,16 @@ dependencies = [
     "uvicorn[standard]>=0.24.0",
     "agno>=2.0.0",
     "nicegui>=1.4.0",
-    "openai>=1.40.0",
+    "openai>=1.40.0",  # Keep for compatibility/future use
     "pydantic>=2.5.0",
     "python-multipart>=0.0.6",  # For file uploads
     "pypdf>=3.17.0",  # Lightweight PDF parsing
     "python-dotenv>=1.0.0",
     "aiofiles>=23.2.0",  # Async file operations
+    # Google Cloud dependencies
+    "google-genai>=0.3.0",
+    "vertexai>=1.60.0",
+    "google-cloud-aiplatform>=1.60.0",
 ]
 
 [project.optional-dependencies]

@@ -31,6 +31,13 @@ ENV/
 env.bak/
 venv.bak/
 
+# Credentials - Google Cloud service account keys
+*.json
+!package*.json
+google-service-account.json
+google-creds.json
+service-account*.json
+
 # IDE
 .vscode/
 .idea/

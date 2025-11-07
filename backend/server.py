@@ -77,18 +77,19 @@ class HealthResponse(BaseModel):
 async def startup_event():
     """Initialize the agent on startup."""
     try:
-        # Get configuration from environment
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            msg = "OPENAI_API_KEY environment variable is required"
-            raise RuntimeError(msg)
+        # Get configuration from environment or use defaults
+        model = os.getenv("GEMINI_MODEL", "gemini-2.5-pro")
+        project_id = os.getenv("GOOGLE_CLOUD_PROJECT", "aiml-365220")
+        credentials_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "google-service-account.json")
         
-        model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+        # Initialize global agent with Gemini
+        init_agent(
+            model=model,
+            project_id=project_id, 
+            credentials_path=credentials_path
+        )
         
-        # Initialize global agent
-        init_agent(model=model, api_key=api_key)
-        
-        logger.info("FastAPI server initialized with agent: %s", model)
+        logger.info("FastAPI server initialized with Gemini model: %s", model)
         
     except Exception:
         logger.exception("Failed to initialize server")
