@@ -5,7 +5,13 @@ Provides async, non-blocking API for the RAG chatbot.
 
 import logging
 import os
+import sys
 from datetime import datetime, timezone
+from pathlib import Path
+
+# Add the backend directory to Python path
+backend_dir = Path(__file__).parent
+sys.path.insert(0, str(backend_dir))
 
 import uvicorn
 from dotenv import load_dotenv
@@ -14,8 +20,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from .agent import ChatMessage, get_agent, init_agent
-from .pdf_loader import DocumentParseError, load_pdf
+from agent import ChatMessage, get_agent, init_agent
+from pdf_loader import DocumentParseError, load_pdf
 
 # Load environment variables
 load_dotenv()

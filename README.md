@@ -80,8 +80,7 @@ cp .env.example .env
 
 1. Start the FastAPI backend:
 ```bash
-cd backend
-python -m uvicorn server:app --reload --host localhost --port 8000
+python -m uvicorn backend.server:app --reload --host localhost --port 8082
 ```
 
 2. Start the NiceGUI frontend:

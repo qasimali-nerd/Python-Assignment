@@ -88,15 +88,41 @@ class GeminiChat(Model):
     
     def _setup_credentials(self, credentials_path: Optional[str] = None) -> None:
         """Set up Google Cloud credentials from file or environment."""
-        if credentials_path and os.path.exists(credentials_path):
-            os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = credentials_path
-            logger.info(f"Using credentials from: {credentials_path}")
-        elif os.path.exists("google-service-account.json"):
-            # Use the service account file if it exists
-            os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "google-service-account.json"
-            logger.info("Using credentials from google-service-account.json")
-        elif not os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"):
-            logger.warning("No Google Cloud credentials found")
+        import os.path as osp
+        
+        if credentials_path:
+            # Make path absolute if it's relative
+            abs_path = osp.abspath(credentials_path)
+            if osp.exists(abs_path):
+                os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = abs_path
+                logger.info(f"Using credentials from: {abs_path}")
+                return
+            else:
+                logger.warning(f"Credentials file not found: {abs_path}")
+        
+        # Try default location in project root
+        default_path = "google-service-account.json"
+        abs_default_path = osp.abspath(default_path)
+        if osp.exists(abs_default_path):
+            os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = abs_default_path
+            logger.info(f"Using credentials from: {abs_default_path}")
+            return
+        
+        # Try one level up (project root)
+        parent_path = osp.join("..", "google-service-account.json")
+        abs_parent_path = osp.abspath(parent_path)
+        if osp.exists(abs_parent_path):
+            os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = abs_parent_path
+            logger.info(f"Using credentials from: {abs_parent_path}")
+            return
+        
+        # Check if already set in environment
+        existing_creds = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+        if existing_creds:
+            logger.info(f"Using existing GOOGLE_APPLICATION_CREDENTIALS: {existing_creds}")
+            return
+        
+        logger.error("No Google Cloud credentials found. Please ensure google-service-account.json exists in the project root.")
     
     def response(self, messages: list, **kwargs) -> str:
         """

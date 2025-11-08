@@ -11,7 +11,7 @@ from typing import Optional
 
 import httpx
 from dotenv import load_dotenv
-from nicegui import app, run, ui
+from nicegui import app, ui
 
 # Load environment variables
 load_dotenv()
@@ -21,8 +21,8 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Configuration
-BACKEND_URL = f"http://{os.getenv('HOST', 'localhost')}:{os.getenv('PORT', '8000')}"
-UI_PORT = int(os.getenv("UI_PORT", "8080"))
+BACKEND_URL = f"http://{os.getenv('HOST', 'localhost')}:{os.getenv('PORT', '8082')}"
+UI_PORT = int(os.getenv("UI_PORT", "8088"))
 
 
 class ChatInterface:
@@ -50,7 +50,7 @@ class ChatInterface:
                 ui.button("Clear Session", on_click=self.clear_session, icon="clear")
         
         # Status indicator
-        self.status_label = ui.label("Ready").classes("text-green")
+        self.status_label = ui.label("Ready").style('color: green')
         
         # Chat container with scroll
         with ui.column().classes("w-full h-96 overflow-auto") as chat_container:
@@ -59,9 +59,9 @@ class ChatInterface:
         # Input area
         with ui.row().classes("w-full"):
             self.input_field = ui.input(
-                placeholder="Ask a question about your documents...",
-                on_change=self.on_input_change
+                placeholder="Ask a question about your documents..."
             ).classes("flex-grow")
+            self.input_field.on('keydown.enter', self.send_message)
             ui.button("Send", on_click=self.send_message, icon="send")
         
         # Upload dialog (hidden initially)
@@ -78,17 +78,11 @@ class ChatInterface:
                 upload_area = ui.upload(
                     on_upload=self.handle_upload,
                     multiple=False,
-                    accept=".pdf",
                     max_file_size=10_000_000,  # 10MB
                 ).classes("w-full")
                 
                 with ui.row().classes("w-full justify-end"):
                     ui.button("Cancel", on_click=upload_dialog.close)
-    
-    def on_input_change(self, e):
-        """Handle input field changes (Enter key support)."""
-        if e.key == "Enter" and not e.shift:
-            asyncio.create_task(self.send_message())
     
     async def send_message(self):
         """Send a message and stream the response."""
@@ -102,7 +96,7 @@ class ChatInterface:
         
         # Show thinking status
         self.status_label.text = "Thinking..."
-        self.status_label.classes = "text-orange"
+        self.status_label.style('color: orange')
         
         try:
             # Create assistant message container for streaming
@@ -140,22 +134,21 @@ class ChatInterface:
             
             # Update status
             self.status_label.text = "Ready"
-            self.status_label.classes = "text-green"
+            self.status_label.style('color: green')
             
         except Exception as e:
             logger.error("Failed to send message: %s", e)
             self.add_message("system", f"Error: {e}")
             self.status_label.text = "Error"
-            self.status_label.classes = "text-red"
+            self.status_label.style('color: red')
     
     def add_message(self, role: str, content: str):
         """Add a message to the chat display."""
         with self.chat_container:
             if role == "user":
                 with ui.row().classes("w-full justify-end"):
-                    ui.card().classes("bg-blue-100 max-w-md").with_elements([
+                    with ui.card().classes("bg-blue-100 max-w-md"):
                         ui.label(content)
-                    ])
             elif role == "assistant":
                 with ui.row().classes("w-full justify-start"):
                     message_container = ui.card().classes("bg-gray-100 max-w-md")
@@ -181,21 +174,27 @@ class ChatInterface:
     
     async def handle_upload(self, e):
         """Handle file upload."""
-        if not e.files:
+        if not e.file:
             return
         
-        file_info = e.files[0]
+        file_info = e.file
+        logger.info(f"File upload event: {dir(file_info)}")
+        logger.info(f"File name: {file_info.name}")
+        
         if not file_info.name.lower().endswith('.pdf'):
             ui.notify("Only PDF files are supported", type="negative")
             return
         
         self.status_label.text = "Uploading..."
-        self.status_label.classes = "text-orange"
+        self.status_label.style('color: orange')
         
         try:
+            # Read file content using the read method
+            file_content = await file_info.read()
+            
             # Prepare file for upload
             files = {
-                "file": (file_info.name, file_info.content, "application/pdf")
+                "file": (file_info.name, file_content, "application/pdf")
             }
             data = {"session_id": self.session_id}
             
@@ -227,7 +226,7 @@ class ChatInterface:
         
         finally:
             self.status_label.text = "Ready"
-            self.status_label.classes = "text-green"
+            self.status_label.style('color: green')
             self.upload_dialog.close()
     
     async def clear_session(self):
@@ -294,7 +293,7 @@ if __name__ == "__main__":
     
     create_app()
     
-    run(
+    ui.run(
         host="localhost",
         port=UI_PORT,
         title="RAG Document QA Chatbot",
