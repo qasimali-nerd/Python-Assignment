@@ -9,8 +9,8 @@ import json
 import asyncio
 from typing import List, Dict, Any
 
-# Test configuration
-BASE_URL = "http://localhost:8000"
+# Test configuration - Updated for new backend setup
+BASE_URL = "http://localhost:8082"  # Updated port for new backend
 TIMEOUT = 30.0
 
 

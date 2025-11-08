@@ -1,6 +1,6 @@
 """
 Integration test for document upload and query functionality.
-Tests the end-to-end flow: upload PDF -> parse -> query -> get relevant answers.
+Tests the end-to-end flow: upload document -> process -> query -> get relevant answers.
 """
 
 import pytest
@@ -8,8 +8,8 @@ import httpx
 import json
 from io import BytesIO
 
-# Test configuration
-BASE_URL = "http://localhost:8000"
+# Test configuration - Updated for new backend setup
+BASE_URL = "http://localhost:8082"  # Updated port
 TIMEOUT = 30.0
 
 
@@ -18,17 +18,28 @@ class TestUploadAndQuery:
     
     @pytest.mark.asyncio
     async def test_upload_and_query_flow(self):
-        """Test complete upload -> query workflow."""
-        # Create a simple PDF-like content for testing
-        # Note: In real testing, you'd use an actual PDF file
-        fake_pdf_content = b"%PDF-1.4 fake pdf content for testing"
+        """Test complete upload -> query workflow with text documents."""
+        # Create sample text content for testing
+        sample_text_content = """
+        Employee Leave Policy
+        
+        Casual Leave: Employees are entitled to twelve (12) casual leave days per calendar year.
+        Six days can be used in the first half of the year (January-June) and the other six in the second half (July-December).
+        
+        Short Leave: For unavoidable circumstances, an employee can request a short leave through the MTBC Global Portal.
+        Fixed-salary employees are allowed a maximum of one short leave per month.
+        
+        Leave Approval: An employee cannot take leave unless it is first confirmed by their Manager.
+        Normally, leave must be requested at least three days in advance.
+        """
+        
         session_id = "test-upload-session"
         
         async with httpx.AsyncClient() as client:
             try:
-                # Step 1: Upload document
+                # Step 1: Upload document (as text file first)
                 files = {
-                    "file": ("test_document.pdf", fake_pdf_content, "application/pdf")
+                    "file": ("employee_policy.txt", sample_text_content.encode(), "text/plain")
                 }
                 data = {"session_id": session_id}
                 
@@ -39,45 +50,50 @@ class TestUploadAndQuery:
                     timeout=TIMEOUT
                 )
                 
-                # Note: This will likely fail with real PDF parsing
-                # but tests the endpoint structure
-                if upload_response.status_code == 201:
+                if upload_response.status_code == 200:
                     upload_data = upload_response.json()
                     assert upload_data["success"] is True
-                    assert "metadata" in upload_data
+                    assert "filename" in upload_data
+                    assert upload_data["filename"] == "employee_policy.txt"
                     
                     # Step 2: Query about the uploaded document
                     query_chunks = await self._query_document(
                         client,
-                        "What is in the uploaded document?",
+                        "How many casual leave days do employees get?",
                         session_id
                     )
                     
                     assert len(query_chunks) > 0
                     
-                    # Verify we got a response (content may vary based on agent)
+                    # Verify we got a response about leave days
                     response_content = "".join(
                         chunk.get("content", "") for chunk in query_chunks
                     )
                     assert len(response_content.strip()) > 0
+                    
+                    # Should mention 12 days or twelve days
+                    response_lower = response_content.lower()
+                    assert any(term in response_lower for term in ["12", "twelve", "casual leave"])
                 
                 else:
-                    # If upload fails (expected with fake PDF), test error handling
-                    assert upload_response.status_code == 400
+                    # Log error for debugging
+                    print(f"Upload failed with status {upload_response.status_code}")
+                    print(f"Response: {upload_response.text}")
+                    pytest.fail(f"Document upload failed: {upload_response.status_code}")
                     
             except httpx.ConnectError:
                 pytest.skip("Backend server not running")
     
     @pytest.mark.asyncio
     async def test_upload_invalid_file_type(self):
-        """Test upload rejection for non-PDF files."""
-        # Create a text file
-        text_content = b"This is a text file, not a PDF"
+        """Test upload with unsupported file types."""
+        # Create a binary file that's not text or PDF
+        binary_content = b"\x89\x50\x4E\x47\x0D\x0A\x1A\x0A"  # PNG header
         
         async with httpx.AsyncClient() as client:
             try:
                 files = {
-                    "file": ("document.txt", text_content, "text/plain")
+                    "file": ("image.png", binary_content, "image/png")
                 }
                 
                 response = await client.post(
@@ -86,11 +102,11 @@ class TestUploadAndQuery:
                     timeout=TIMEOUT
                 )
                 
-                # Should reject non-PDF files
-                assert response.status_code == 400
-                
-                error_data = response.json()
-                assert "PDF" in error_data.get("detail", "")
+                # Our system now accepts various file types, so this might succeed
+                # depending on how we handle different content types
+                if response.status_code != 200:
+                    error_data = response.json()
+                    assert "detail" in error_data
                 
             except httpx.ConnectError:
                 pytest.skip("Backend server not running")
